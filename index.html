@@ -2422,8 +2422,103 @@
         </a>
     </div>
 
-    <script src="script.js" defer></script>
-    <script>
+  <script>
+        'use strict';
+
+        const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwaWngWYLhQqVBvMmr1wQAZyjplGq_O46klvtLb-aTGpNSQNAxnQue_7DB5UXIiNFfZ/exec";
+
+        // ================= 1. Mobile Menu Logic =================
+        const mobileToggle = document.getElementById('mobileToggle');
+        const navMenu = document.getElementById('navMenu');
+
+        if (mobileToggle && navMenu) {
+            mobileToggle.addEventListener('click', () => {
+                const isActive = navMenu.classList.toggle('active');
+                mobileToggle.setAttribute('aria-expanded', String(isActive));
+            });
+
+            document.querySelectorAll('.nav-menu a').forEach(link => {
+                link.addEventListener('click', () => {
+                    navMenu.classList.remove('active');
+                    mobileToggle.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+
+        // ================= 2. Form Logic =================
+        const loanForm = document.getElementById('loanForm');
+
+        if (loanForm) {
+            const formSpinner = document.getElementById('formSpinner');
+            const successMessage = document.getElementById('successMessage');
+            const formMessage = document.getElementById('formMessage');
+            const submitBtn = document.getElementById('submitBtn');
+            const phoneInput = document.getElementById('phone');
+            const amountInput = document.getElementById('amount');
+
+            if (phoneInput) {
+                phoneInput.addEventListener('input', () => {
+                    phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '').slice(0, 10);
+                });
+            }
+
+            if (amountInput) {
+                amountInput.addEventListener('input', () => {
+                    const val = parseInt(amountInput.value, 10);
+                    if (val < 10000) amountInput.setCustomValidity('Minimum loan amount is ₹10,000');
+                    else if (val > 10000000) amountInput.setCustomValidity('Maximum loan amount is ₹1 Crore');
+                    else amountInput.setCustomValidity('');
+                });
+            }
+
+            loanForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                submitBtn.disabled = true;
+                submitBtn.classList.add('loading');
+                if (formSpinner) formSpinner.style.display = 'block';
+                if (formMessage) formMessage.style.display = 'none';
+
+                const refNum = Math.floor(1000 + Math.random() * 9000);
+                const refNumberElement = document.getElementById('refNumber');
+                if (refNumberElement) refNumberElement.textContent = refNum;
+
+                const formData = new URLSearchParams();
+                formData.append('name', document.getElementById('name').value.trim());
+                formData.append('phone', phoneInput ? phoneInput.value.trim() : '');
+                formData.append('email', document.getElementById('email').value.trim());
+                formData.append('city', document.getElementById('city').value.trim());
+                formData.append('loanType', document.getElementById('loanType').value);
+                formData.append('amount', amountInput ? amountInput.value : '');
+                formData.append('income', document.getElementById('income').value);
+                formData.append('purpose', document.getElementById('purpose').value.trim());
+                formData.append('reference', 'ALK-' + refNum);
+
+                try {
+                    await fetch(GOOGLE_SHEET_URL, { method: 'POST', body: formData, mode: 'no-cors' });
+                    loanForm.style.display = 'none';
+                    if (successMessage) successMessage.style.display = 'block';
+                    setTimeout(() => {
+                        loanForm.reset();
+                        loanForm.style.display = 'block';
+                        if (successMessage) successMessage.style.display = 'none';
+                    }, 6000);
+                } catch (error) {
+                    if (formMessage) {
+                        formMessage.style.display = 'block';
+                        formMessage.className = 'form-message error';
+                        formMessage.textContent = '❌ Error submitting form. Please try again or contact us on WhatsApp.';
+                    } else {
+                        alert('Error submitting. Please try again or contact us directly.');
+                    }
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('loading');
+                    if (formSpinner) formSpinner.style.display = 'none';
+                    setTimeout(() => { if (formMessage) formMessage.style.display = 'none'; }, 15000);
+                }
+            });
+        }
+
         // ================= 3. Scroll Animations =================
         function initScrollAnimations() {
             const animateElements = document.querySelectorAll('[data-animate]');
@@ -2437,7 +2532,7 @@
                             observer.unobserve(entry.target);
                         }
                     });
-                }, {threshold: 0.1, rootMargin: '0px 0px -50px 0px'});
+                }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
                 animateElements.forEach((el) => observer.observe(el));
             } else {
